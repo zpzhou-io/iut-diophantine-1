@@ -1,0 +1,13 @@
+{
+  "first": 200000,
+  "last": 20000000,
+  "integers": 19800001,
+  "blocks": 487306,
+  "primes": 1270607,
+  "worst_block": [
+    200704,
+    200705
+  ],
+  "gap_lower_numerator": 8339992023439,
+  "gap_denominator": 1099511627776
+}

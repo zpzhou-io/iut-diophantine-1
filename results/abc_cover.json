@@ -1,0 +1,13 @@
+{
+  "domain": [
+    325,
+    29048849665248
+  ],
+  "intervals": 2568,
+  "sieve_through": 25000000,
+  "worst_interval": [
+    325,
+    326
+  ],
+  "K_upper": "7.490183979"
+}
