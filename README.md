@@ -9,9 +9,10 @@ Open the file corresponding to the result you want to check. Each notebook works
 | Proposition 2.7 and Remark 2.7.1 | [2.7_local_volumes.ipynb](2.7_local_volumes.ipynb) | Enclose the volumes of both ramification datasets for each auxiliary prime from 11 to 113. |
 | Lemma 2.8(i) | [2.8_prime_sums.ipynb](2.8_prime_sums.ipynb) | Check the prime-sum inequality for every integer from 200,000 to 20,000,000. |
 | Theorem 3.2(i) | [3.2_interval_cover.ipynb](3.2_interval_cover.ipynb) | Verify the cover of the middle height range and the strict bound 15/2 on each interval. |
-| Corollary 3.3 | [3.3_epsilon_bound.ipynb](3.3_epsilon_bound.ipynb) | Verify the epsilon estimate on the intervals that meet the range of the finite check. |
 | Theorem 4.2, Tables 1 and 2 | [4.2_height_bounds.ipynb](4.2_height_bounds.ipynb) | Apply the published weights to the allowed valuations and reproduce all eight height bounds. |
 | Corollary 4.4 | [4.4_fermat_search.ipynb](4.4_fermat_search.ipynb) | Search for primitive triples with all three exponents at least 9. |
+
+Corollary 3.3 follows analytically from Theorem 3.2(i).
 
 ## Numerical error bounds
 
@@ -26,6 +27,7 @@ For each block it subtracts an upper bound for the prime sum from a lower bound 
 
 For the last row of Theorem 4.2, the code compares the upper endpoint of the height estimate with the exact rational threshold 363.722 before formatting the output.
 Rounding that endpoint upwards to twelve decimal places gives 363.721612278767, which is still below 364. See [the height calculation](src/height_bounds.py).
+In [heights.json](results/heights.json), `q` is the reciprocal of the minimum ratio M for the row, and `gap` is the maximum deficit at the indicated prime.
 The perfect-power search uses integer roots, exact powers and greatest common divisors. See [the search](src/fermat_search.cpp).
 
 ## Recompute
@@ -36,10 +38,10 @@ From this directory, run
 python run.py all
 ```
 
-The command recomputes the results and compares them with the seven files in [results/](results/).
+The command recomputes the results and compares them with the six files in [results/](results/).
 Each matching file gives a `PASS` line. A failed mathematical check or file comparison stops the run.
 
-For a single calculation, replace `all` with `local_volumes`, `prime_sums`, `abc_cover`, `epsilon`, `heights`, or `fermat_search`.
+For a single calculation, replace `all` with `local_volumes`, `prime_sums`, `abc_cover`, `heights`, or `fermat_search`.
 The Fermat search automatically uses the available logical CPUs, up to 24 workers.
 Run `python run.py fermat_search` on its own, or set a different worker count with `--jobs N`.
 The terminal and the notebook show the worker count, completed bands, elapsed time and an estimated time remaining.
@@ -55,7 +57,7 @@ To run cells interactively, open the corresponding file in Jupyter with a Python
 ## Files
 
 - [src/](src/) contains the Python calculations and the two C++ programs. Both ways of running a check use these files.
-- [data/intervals.tsv](data/intervals.tsv) supplies the interval endpoints and the choice of auxiliary primes for Theorem 3.2(i) and Corollary 3.3. The remaining inputs are defined in the source.
-- [results/](results/) contains the published outputs. The six JSON files give numerical bounds or search summaries. [bands.tsv](results/bands.tsv) gives the counts for the 250 search bands.
+- [data/intervals.tsv](data/intervals.tsv) supplies the interval endpoints and the choice of auxiliary primes for Theorem 3.2(i). The remaining inputs are defined in the source.
+- [results/](results/) contains the published outputs. The five JSON files give numerical bounds or search summaries. [bands.tsv](results/bands.tsv) gives the counts for the 250 search bands.
 
 [MIT License](LICENSE)

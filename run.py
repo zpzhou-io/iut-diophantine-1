@@ -13,7 +13,7 @@ from src import fermat_search, height_bounds, interval_bounds, local_volumes
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / 'results'
-TASKS = ('local_volumes', 'prime_sums', 'abc_cover', 'epsilon', 'heights', 'fermat_search')
+TASKS = ('local_volumes', 'prime_sums', 'abc_cover', 'heights', 'fermat_search')
 
 
 def default_jobs():
@@ -69,12 +69,8 @@ def calculate(task, jobs, progress=None):
         yield 'local_volumes.json', local_volumes.table()
     elif task == 'prime_sums':
         yield 'prime_sums.json', prime_sum_check()
-    elif task in ('abc_cover', 'epsilon', 'both_abc'):
-        cover, epsilon = interval_bounds.verify(include_epsilon=task != 'abc_cover')
-        if task != 'epsilon':
-            yield 'abc_cover.json', cover
-        if task != 'abc_cover':
-            yield 'epsilon.json', epsilon
+    elif task == 'abc_cover':
+        yield 'abc_cover.json', interval_bounds.verify()
     elif task == 'heights':
         yield 'heights.json', height_bounds.verify()
     elif task == 'fermat_search':
@@ -111,7 +107,5 @@ if __name__ == '__main__':
     parser.add_argument('--jobs', type=int, default=None,
                         help='Fermat workers (default: available logical CPUs, up to 24)')
     args = parser.parse_args()
-    # The two Section 3 checks can share the same prime sieve and interval bounds.
-    tasks = ('local_volumes', 'prime_sums', 'both_abc', 'heights', 'fermat_search')
-    for name in tasks if args.task == 'all' else (args.task,):
+    for name in TASKS if args.task == 'all' else (args.task,):
         verify(name, args.jobs, progress=terminal_progress)

@@ -3,8 +3,8 @@ from fractions import Fraction as Q
 from math import floor
 from .local_volumes import add, alpha, ln, prime, printed, scale, volume
 
-# k = minimum exponent, u = first retained valuation above 3.
-# Each row contains k, u, the independent cutoff, D, primes, weights and target.
+# Each row contains k, n, T, gamma0, the auxiliary primes and weights, and a strict target.
+# In the cubic rows n bounds the other two exponents from below. Elsewhere n = k.
 ROWS = [
     (3, 4, 60000, 219579,
      (83, 89, 97), (359100, 359100, 918853), '8356.399'),
@@ -36,55 +36,58 @@ def valuation_limit(p, T):
 
 
 def row(number, data):
-    k, u, T, D, primes, weights, target = data
+    k, n, T, gamma0, primes, weights, target = data
     assert len(primes) == len(weights) == len(set(primes))
-    assert u < min(primes) and all(prime(ell) and ell >= 11 for ell in primes)
-    assert D >= 0 and all(weight >= 0 for weight in weights)
+    assert all(prime(ell) and ell >= 11 for ell in primes)
+    assert gamma0 >= 0 and all(weight > 0 for weight in weights)
     if k == 3:
-        assert u in (4, 5) and 13 not in primes
-        radical_ratio = (Q(1, 3) + Q(1, u)) / 2
+        assert n in (4, 5) and 13 not in primes
+        radical_ratio = (Q(1, 3) + Q(1, n)) / 2
     else:
-        assert u == k and D == 0 and k >= 4
+        assert n == k and gamma0 == 0 and k >= 4
         radical_ratio = Q(1, k)
     assert T > 3 and (1 - 3*radical_ratio)**2*T > Q(225, 4)*ln(T)[1]
 
-    # At an odd ordinary prime, A_p(u) = (1+d)u fixes the scale.
-    penalty = sum(weight*(3 + alpha(ell)) for ell, weight in zip(primes, weights))
-    reciprocal = sum(weights) - D - penalty/u
-    assert reciprocal > 0
-    q = 1/reciprocal
-    d = q*D
+    weighted_primes = tuple(zip(primes, weights))
+    penalty = sum(weight*(3 + alpha(ell)) for ell, weight in weighted_primes)
+
+    def positive_valuations(vmax):
+        if k == 3 and vmax >= 3:
+            yield 3
+        yield from range(n, vmax + 1)
+
+    def coefficient(p, v):
+        """Coefficient of log(p) in W, including the cubic correction."""
+        w = max(0, v - 4) if p == 2 else v
+        retained = sum(weight for ell, weight in weighted_primes if ell != p and w % ell)
+        correction = 3*gamma0 if v == 3 else -v*gamma0
+        return w*retained - (penalty if w else 0) + correction
+
+    # For ordinary odd primes this ratio depends only on v. At p = 3
+    # the valuation range contains the ranges of all such primes.
+    ordinary_vmax = valuation_limit(3, T)
+    M = min(Q(coefficient(3, v), v) for v in positive_valuations(ordinary_vmax))
+    assert M > 0, (number, M)
+
+    terms = []
+    for ell, weight in weighted_primes:
+        bounds, _ = volume(ell, restricted=(k >= 4))
+        terms.append(scale(3*weight/M, bounds))
 
     exceptional = {}
-    terms = []
-    for ell, a in zip(primes, weights):
-        bounds, _ = volume(ell, restricted=(k >= 4))
-        terms.append(scale(3*q*a, bounds))
-    for p in (3, 2, *primes):
+    for p in (2, *primes):
         vmax = valuation_limit(p, T)
-        # The zero valuation gives A_p(0)=tau(0)=0.
-        gap, witness = Q(0), 0
-        for v in range(k, vmax+1):
-            if 3 < v < u:
-                continue
-            w = max(0, v-4) if p == 2 else v
-            weight = sum(a for ell, a in zip(primes, weights) if p != ell and w % ell)
-            coeff = q*(w*weight - (penalty if w else 0))
-            tau = 3*(1-d) if v == 3 else v*(1+d)
-            deficit = tau-coeff
-            if deficit > gap:
-                gap, witness = deficit, v
-        if p == 3:
-            # Worst allowed valuation range for every odd prime outside the auxiliary set.
-            assert gap == 0, (number, p, witness, gap)
-            ordinary_vmax = vmax
-        else:
-            exceptional[str(p)] = dict(vmax=vmax, gap=str(gap), attained_at=witness)
-            terms.append(scale(gap, ln(p)))
+        eta, witness = Q(0), 0  # v = 0 contributes zero.
+        for v in positive_valuations(vmax):
+            deficit = v - coefficient(p, v)/M
+            if deficit > eta:
+                eta, witness = deficit, v
+        exceptional[str(p)] = dict(vmax=vmax, gap=str(eta), attained_at=witness)
+        terms.append(scale(eta, ln(p)))
     final = add(*terms)
     assert final[1] < Q(target) <= TABLE_LIMITS[number-1], (number, final, target)
     return dict(row=number, k=k, initial_T=T, ordinary_vmax=ordinary_vmax,
-                q=str(q), exceptional=exceptional, final_interval=printed(final),
+                q=str(1/M), exceptional=exceptional, final_interval=printed(final),
                 proof_target=target, table_upper=TABLE_LIMITS[number-1])
 
 

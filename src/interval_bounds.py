@@ -106,7 +106,7 @@ def interval_rows():
             yield L, U, i, n
 
 
-def verify(include_epsilon=True):
+def verify():
     primes, alpha, volume = prime_prefixes()
     special = tuple(bisect_left(primes, p) for p in SPECIAL)
     assert tuple(primes[j] for j in special) == SPECIAL
@@ -114,8 +114,7 @@ def verify(include_epsilon=True):
     ln2_lo = outward(2, 'ln', False)
     ln16_hi = outward(16, 'ln', True)
     worst_K = (Q(0), 0, 0)
-    worst_eps = None
-    rows = eps_count = 0
+    rows = 0
     previous = 325
 
     for L, U, i, n in interval_rows():
@@ -142,23 +141,9 @@ def verify(include_epsilon=True):
         if K > worst_K[0]:
             worst_K = (K, L, U)
 
-        if include_epsilon and U > 680:
-            root_lo = outward(Q(L) / outward(L, 'ln', True), 'sqrt', False)
-            x = max(Q(10), root_lo / K - 1)
-            ratio = 220 * x * x * outward(x, 'ln', False) / U
-            assert ratio > 1, (L, U, str(ratio))
-            if worst_eps is None or ratio < worst_eps[0]:
-                worst_eps = (ratio, L, U)
-            eps_count += 1
         previous = U
         rows += 1
 
     assert previous == END
-    cover = dict(domain=[325,END], intervals=rows, sieve_through=25_000_000,
-                 worst_interval=list(worst_K[1:]), K_upper=decimal_bound(worst_K[0], 9, True))
-    if not include_epsilon:
-        return cover, None
-    assert worst_eps is not None
-    epsilon = dict(domain=[680,END], intervals=eps_count, worst_interval=list(worst_eps[1:]),
-                   ratio_lower=decimal_bound(worst_eps[0], 9, False))
-    return cover, epsilon
+    return dict(domain=[325,END], intervals=rows, sieve_through=25_000_000,
+                worst_interval=list(worst_K[1:]), K_upper=decimal_bound(worst_K[0], 9, True))
